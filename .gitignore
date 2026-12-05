@@ -1,0 +1,7 @@
+clients/
+*.key
+*.pem
+*.crt
+*.env
+.DS_Store
+__pycache__/

@@ -1,0 +1,40 @@
+# Caddyfile.example — Private *.home.example.com HTTPS via DNS-01 (no public 80/443 required)
+# Put DNS credentials in /etc/caddy/env (chmod 600).
+# Supported DNS plugins: tencentcloud, alidns, cloudflare, etc.
+
+{
+	email admin@example.com
+}
+
+*.home.example.com {
+	tls {
+		dns tencentcloud {
+			secret_id {env.TENCENTCLOUD_SECRET_ID}
+			secret_key {env.TENCENTCLOUD_SECRET_KEY}
+		}
+	}
+
+	@workbench host orca.home.example.com
+	handle @workbench {
+		reverse_proxy 127.0.0.1:6768
+	}
+
+	@gateway host gateway.home.example.com
+	handle @gateway {
+		reverse_proxy 127.0.0.1:3430
+	}
+
+	@kb host kb.home.example.com
+	handle @kb {
+		reverse_proxy 127.0.0.1:1933
+	}
+
+	@preview host preview.home.example.com
+	handle @preview {
+		reverse_proxy 127.0.0.1:5173
+	}
+
+	handle {
+		respond "AI Station" 404
+	}
+}

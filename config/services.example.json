@@ -1,0 +1,55 @@
+{
+  "_comment": "Example declarative core-service inventory for AI Station (Core Infra only; keep project dev servers ephemeral).",
+  "services": [
+    {
+      "id": "ssh",
+      "kind": "system",
+      "unit": "sshd",
+      "ports": [{ "port": 22, "bind": "lan" }],
+      "data": "/etc/ssh",
+      "desc": "SSH server (LAN & WireGuard access)"
+    },
+    {
+      "id": "wireguard",
+      "kind": "system",
+      "unit": "wg-quick@wg0",
+      "ports": [],
+      "data": "/etc/wireguard",
+      "desc": "WireGuard VPN server (single public UDP 51820 entrypoint)",
+      "probe": "ss -lun | grep -q ':51820 '"
+    },
+    {
+      "id": "reverse-proxy",
+      "kind": "system",
+      "unit": "caddy",
+      "ports": [{ "port": 443, "bind": "lan" }],
+      "data": "/etc/caddy",
+      "desc": "Wildcard HTTPS reverse proxy (*.home.example.com via DNS-01)"
+    },
+    {
+      "id": "workbench",
+      "kind": "user",
+      "unit": "orca-serve",
+      "ports": [{ "port": 6768, "bind": "local" }],
+      "data": "~/.orca",
+      "desc": "Primary multi-agent headless workbench"
+    },
+    {
+      "id": "model-gateway",
+      "kind": "user",
+      "unit": "magpie",
+      "ports": [{ "port": 3425, "bind": "local" }],
+      "data": "~/.config/magpie",
+      "desc": "Unified model routing & usage gateway"
+    },
+    {
+      "id": "knowledge-base",
+      "kind": "user",
+      "unit": "openviking",
+      "ports": [{ "port": 1933, "bind": "local" }],
+      "data": "/data/kb/viking",
+      "desc": "Unified agent context & knowledge MCP server",
+      "probe": "curl -s --noproxy '*' -m 4 http://127.0.0.1:1933/health | grep -q '\"status\":\"ok\"'"
+    }
+  ]
+}

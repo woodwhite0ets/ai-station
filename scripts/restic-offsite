@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# restic-offsite — Sync an encrypted local restic repository off-site via rclone
+# Usage: restic-offsite [status | sync | --dry-run]
+# Configure ~/.config/restic-offsite.env with: OFFSITE_REMOTE="remote:bucket/restic"
+set -euo pipefail
+
+REPO="${RESTIC_REPOSITORY:-/data/backup/restic}"
+ENV_FILE="$HOME/.config/restic-offsite.env"
+CMD="${1:-status}"
+
+case "$CMD" in
+    -h|--help)
+        echo "Usage: restic-offsite [status | sync | --dry-run]"
+        exit 0
+        ;;
+    status)
+        if [ -f "$ENV_FILE" ]; then
+            # shellcheck disable=SC1090
+            . "$ENV_FILE"
+            echo "Configured OFFSITE_REMOTE=${OFFSITE_REMOTE:-<empty>} | repo=$REPO"
+        else
+            echo "Not configured (create $ENV_FILE with OFFSITE_REMOTE=...)"
+        fi
+        exit 0
+        ;;
+    sync|--dry-run) ;;
+    *)
+        echo "Usage: restic-offsite [status | sync | --dry-run]" >&2
+        exit 2
+        ;;
+esac
+
+[ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE" >&2; exit 1; }
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+[ -n "${OFFSITE_REMOTE:-}" ] || { echo "OFFSITE_REMOTE is empty" >&2; exit 1; }
+command -v rclone >/dev/null 2>&1 || { echo "rclone not installed" >&2; exit 1; }
+
+EXTRA=()
+[ "$CMD" = "--dry-run" ] && EXTRA+=(--dry-run)
+rclone sync "$REPO" "$OFFSITE_REMOTE" --transfers 4 --fast-list "${EXTRA[@]}"
+echo "✅ Synced encrypted restic repository to $OFFSITE_REMOTE"

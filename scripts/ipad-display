@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# ipad-display — Toggle a Hyprland headless display matched to iPad aspect ratio for Sunshine/Moonlight
+# Usage: ipad-display [on [WxH@Hz] | off | status]
+set -euo pipefail
+
+CMD="${1:-status}"
+MODE="${2:-2388x1668@60}"
+
+find_headless() {
+    hyprctl monitors -j 2>/dev/null | python3 -c '
+import json, sys
+for m in json.load(sys.stdin):
+    if m.get("name", "").startswith("HEADLESS-"):
+        print(m["name"])
+        break
+'
+}
+
+case "$CMD" in
+    -h|--help)
+        echo "Usage: ipad-display [on [WxH@Hz] | off | status]"
+        exit 0
+        ;;
+    on)
+        existing="$(find_headless || true)"
+        if [ -z "$existing" ]; then
+            hyprctl output create headless >/dev/null
+            sleep 0.4
+            existing="$(find_headless || true)"
+        fi
+        if [ -z "$existing" ]; then
+            echo "Failed to create headless output (ensure you are in a Hyprland session)." >&2
+            exit 1
+        fi
+        hyprctl keyword monitor "${existing},${MODE},auto,1.5" >/dev/null
+        echo "✅ Headless display enabled: ${existing} (${MODE}, scale 1.5)"
+        ;;
+    off)
+        existing="$(find_headless || true)"
+        [ -z "$existing" ] && { echo "No active HEADLESS display"; exit 0; }
+        hyprctl output remove "$existing" >/dev/null
+        echo "✅ Headless display removed: ${existing}"
+        ;;
+    status)
+        existing="$(find_headless || true)"
+        if [ -n "$existing" ]; then echo "Active: $existing"; else echo "Inactive"; fi
+        ;;
+    *)
+        echo "Usage: ipad-display [on [WxH@Hz] | off | status]" >&2
+        exit 2
+        ;;
+esac
